@@ -166,7 +166,7 @@ if(st.origin&&!st.recentOrigins.length)st.recentOrigins=[st.origin];
 save();
 
 let course=null,result=null,sel={go:0,back:0};
-const COLORS=['#2e8b4c','#2b6cb0','#8e44ad','#d35400'];
+const COLORS=['#188038','#1a73e8','#a142f4','#e8590c'];
 
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -468,7 +468,7 @@ async function drawMap(leg){
   const pins=[[from,'#1f6b3a','출발 · '+short(from).slice(0,14)],[to,'#c0392b','도착 · '+short(to).slice(0,14)]];
   if(via)pins.push([via,'#d35400','경유 · '+short(via).slice(0,14)]);
   const all=lines.flatMap(l=>l.p);
-  const tagHtml=t=>`<span style="display:inline-block;cursor:pointer;background:${COLORS[t.i%4]};color:#fff;font:700 ${t.on?14:12}px 'Gothic A1',sans-serif;padding:${t.on?'4px 10px':'2px 8px'};border-radius:999px;border:2px solid #fff;box-shadow:0 1px 4px rgb(0 0 0/.35);white-space:nowrap">${esc(t.txt)}</span>`;
+  const tagHtml=t=>`<span style="display:inline-block;cursor:pointer;background:#fff;color:${COLORS[t.i%4]};font:800 ${t.on?16:14}px 'Gothic A1',sans-serif;padding:${t.on?'3px 10px':'2px 8px'};border-radius:999px;border:2px solid ${COLORS[t.i%4]};box-shadow:0 1px 4px rgb(0 0 0/.35);white-space:nowrap">${esc(t.txt)}</span>`;
   const KM=window.kakao&&window.kakao.maps;
   if(!M.l&&!M.k&&await loadKakao()){
     M.k=new KM.Map(el,{center:new KM.LatLng(from.y,from.x),level:8});
