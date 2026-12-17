@@ -57,7 +57,7 @@ button:disabled{opacity:.5;cursor:default}
 .routes .tm{font-size:20px;font-weight:800}
 .routes .sub{grid-column:2/4;font-size:13px;color:var(--mute)}
 .routes .dep{font-size:14px;color:var(--grass);font-weight:600;text-align:right}
-#map{height:380px;border-radius:12px;margin-top:12px;border:1px solid var(--line);z-index:0}
+#map{height:460px;border-radius:12px;margin-top:12px;border:1px solid var(--line);z-index:0}
 .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--mute);margin-top:6px}
 .legend i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:4px}
 .links{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
@@ -399,7 +399,7 @@ async function drawMap(){
     const p=Lg.routes[i].roads.flatMap(pts),on=i===s;
     if(on)lines.push({p,color:'#ffffff',w:11,o:1,i});
     lines.push({p,color:COLORS[i%4],w:on?7:5,o:on?1:.65,i});
-    const f=Math.min(.85,.3+.15*i),at=p[Math.floor(p.length*f)];
+    const f=Math.min(.8,.22+.16*i),at=p[Math.floor(p.length*f)];
     if(at)tags.push({at,i,on,txt:`${i+1} ${dur(Lg.routes[i].sec)}`});
   }
   const from=leg==='go'?R.origin:R.course,to=leg==='go'?R.course:R.origin;
