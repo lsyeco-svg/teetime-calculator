@@ -134,7 +134,7 @@ ol.guide{padding-left:20px;margin:8px 0}
   </section>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script>if(/^http/.test(location.protocol))document.write('<script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=3a6b7e64b316ed8c71a2fb68a70e3b10&autoload=false"><\/script>')</script>
+<script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=3a6b7e64b316ed8c71a2fb68a70e3b10&autoload=false"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -378,13 +378,14 @@ $('tabBack').addEventListener('click',()=>{leg='back';render();drawMap()});
 const pts=rd=>{const v=rd.vertexes||[],o=[];for(let i=0;i+1<v.length;i+=2)o.push([v[i+1],v[i]]);return o};
 // 카카오 JavaScript 키는 등록된 도메인(lsyeco-svg.github.io)에서만 동작하는 공개용 키입니다
 const JS_KEY='3a6b7e64b316ed8c71a2fb68a70e3b10';
-let kakaoP=null,kmap=null,kobjs=[];
-function loadKakao(){
-  if(kakaoP)return kakaoP;
-  return kakaoP=new Promise(res=>{
-    if(!/^http/.test(location.protocol)||!window.kakao?.maps)return res(false);
-    try{kakao.maps.load(()=>res(!!kakao.maps.Map))}catch(e){console.warn('kakao map load failed',e);res(false)}
-    setTimeout(()=>res(!!window.kakao?.maps?.Map),15000);
+let kmap=null,kobjs=[];
+async function loadKakao(){
+  const k=window.kakao&&window.kakao.maps;
+  if(!/^https?:$/.test(location.protocol)||!k){console.info('kakao map unavailable',location.protocol,!!k);return false}
+  if(k.Map)return true;
+  return new Promise(res=>{
+    try{k.load(()=>res(!!window.kakao.maps.Map))}catch(e){console.warn('kakao map load failed',e);res(false)}
+    setTimeout(()=>res(!!(window.kakao.maps&&window.kakao.maps.Map)),15000);
   });
 }
 async function drawMap(){
