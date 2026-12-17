@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>티업 출발시간 계산기</title>
+<link href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f7ef,#0f1a12);--card:light-dark(#ffffff,#18261b);--ink:light-dark(#13221a,#e8f0e6);--mute:light-dark(#5b6b5f,#9fb3a3);--green:#1f6b3a;--grass:light-dark(#2e8b4c,#4fbf72);--line:light-dark(#dfe6da,#2a3b2e);--accent:#f2b705;--err:#c0392b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Gothic A1",system-ui,sans-serif}
+header{background:var(--green);color:#fff;padding:28px 16px 64px}
+header h1{margin:0 auto;max-width:820px;font-size:clamp(28px,6vw,44px);line-height:1.1;font-weight:800}
+header p{margin:8px auto 0;max-width:820px;opacity:.85}
+main{max-width:820px;margin:-44px auto 40px;padding:0 16px;display:grid;gap:16px}
+section{background:var(--card);border-radius:16px;padding:20px;box-shadow:0 2px 10px rgb(0 0 0/.06)}
+h2{margin:0 0 12px;font-size:19px}
+label{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
+input,button{font:inherit;font-size:16px}
+input{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);min-height:44px}
+input:focus,button:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+button{min-height:44px;padding:10px 18px;border:0;border-radius:10px;background:var(--grass);color:#fff;font-weight:600;cursor:pointer}
+button.ghost{background:transparent;color:var(--grass);border:1px solid var(--grass)}
+button:disabled{opacity:.5;cursor:default}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.inline{display:flex;gap:8px;align-items:end}.inline>input{flex:1}
+.list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+.list button{width:100%;text-align:left;background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:400}
+.list button[aria-pressed=true]{border-color:var(--grass);background:color-mix(in srgb,var(--grass) 12%,transparent)}
+.list small{display:block;color:var(--mute);font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center}
+.chips>span.t{font-size:13px;color:var(--mute);margin-right:2px}
+.chip{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.chip button{min-height:36px;padding:4px 12px;font-size:14px;background:transparent;color:var(--ink);font-weight:400;border-radius:0}
+.chip button.x{padding:4px 10px;color:var(--mute);border-left:1px solid var(--line)}
+.chip.fav{border-color:var(--accent)}
+.chip.fav button:first-child::before{content:"★ ";color:var(--accent)}
+.cur{margin:8px 0 0;font-size:14px;padding:8px 12px;border-radius:10px;background:color-mix(in srgb,var(--grass) 10%,transparent)}
+.cur b{color:var(--grass)}
+.hint{font-size:14px;color:var(--mute);margin:8px 0 0}
+.err{color:var(--err);font-size:14px;margin-top:8px;white-space:pre-wrap}
+.big{font-size:clamp(34px,9vw,56px);font-weight:800;line-height:1;color:var(--grass);margin:4px 0}
+.steps{list-style:none;margin:18px 0 0;padding:0;border-left:3px solid var(--grass)}
+.steps li{position:relative;padding:4px 0 14px 18px}
+.steps li::before{content:"";position:absolute;left:-8px;top:10px;width:13px;height:13px;border-radius:50%;background:var(--card);border:3px solid var(--grass)}
+.steps li.key::before{background:var(--accent);border-color:var(--accent)}
+.steps b{display:inline-block;min-width:4.2em;font-size:18px}
+.steps span{color:var(--mute);font-size:14px;display:block}
+.tabs{display:flex;gap:6px;margin:18px 0 8px}
+.tabs button{flex:1;background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:600}
+.tabs button[aria-pressed=true]{background:var(--grass);color:#fff;border-color:var(--grass)}
+.routes{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.routes button{width:100%;text-align:left;background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:400;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+.routes button[aria-pressed=true]{border:2px solid var(--grass);background:color-mix(in srgb,var(--grass) 10%,transparent)}
+.routes .n{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:13px;font-weight:800}
+.routes .tm{font-size:20px;font-weight:800}
+.routes .sub{grid-column:2/4;font-size:13px;color:var(--mute)}
+.routes .dep{font-size:14px;color:var(--grass);font-weight:600;text-align:right}
+#map{height:380px;border-radius:12px;margin-top:12px;border:1px solid var(--line);z-index:0}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--mute);margin-top:6px}
+.legend i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:4px}
+.links{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.links a{color:var(--grass);font-weight:600}
+details summary{cursor:pointer;font-weight:600}
+ol.guide{padding-left:20px;margin:8px 0}
+@media(max-width:520px){.row{grid-template-columns:1fr}#map{height:300px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>티업 출발시간 계산기</h1>
+  <p>골프장과 티업 시간을 넣으면, 티업 30분 전 도착 기준 출발 시각과 라운드 후 귀가 시간을 예측 교통으로 계산합니다.</p>
+</header>
+<main>
+  <section id="setup">
+    <h2>출발지</h2>
+    <div id="keyBox"><label for="key">카카오 REST API 키</label>
+    <input id="key" type="password" autocomplete="off" placeholder="카카오 디벨로퍼스 앱의 REST API 키">
+    <label for="jskey">카카오 JavaScript 키 (카카오맵 배경 지도용)</label>
+    <input id="jskey" type="password" autocomplete="off" placeholder="앱 키의 JavaScript 키"></div>
+    <label for="home">출발지 주소나 장소 이름</label>
+    <div class="inline"><input id="home" placeholder="예: 서울 중구 세종대로 110"><button id="homeBtn">검색</button></div>
+    <ul class="list" id="homeResults"></ul>
+    <div class="cur" id="homeInfo">출발지를 검색해서 정해 주세요.</div>
+    <div class="chips" id="favs"></div>
+    <div class="chips" id="recentHome"></div>
+    <div class="inline" style="margin-top:10px">
+      <input id="favName" placeholder="즐겨찾기 이름 (예: 집, 회사)" maxlength="12">
+      <button id="favBtn" class="ghost" type="button">현재 출발지 즐겨찾기</button>
+    </div>
+    <div class="row">
+      <div><label for="early">티업 몇 분 전 도착</label><input id="early" type="number" min="0" step="5" value="30"></div>
+      <div><label for="round">라운드 시간(시간)</label><input id="round" type="number" min="1" step="0.5" value="5"></div>
+    </div>
+    <div class="err" id="setupErr"></div>
+    <details style="margin-top:12px"><summary>API 키 설정</summary>
+      <ol class="guide">
+        <li><a href="https://developers.kakao.com/console/app" target="_blank" rel="noopener">카카오 디벨로퍼스</a>에 로그인해 애플리케이션을 하나 만듭니다.</li>
+        <li>앱 설정 &gt; 앱 키에서 <b>REST API 키</b>를 복사해 붙여넣습니다.</li>
+        <li>제품 설정 &gt; <b>카카오맵</b> 사용 설정을 켭니다.</li>
+        <li>카카오맵 배경 지도를 쓰려면 앱 키의 <b>JavaScript 키</b>도 넣고, 앱 설정 &gt; 플랫폼 &gt; <b>Web</b>에 이 페이지 주소(예: https://lsyeco-svg.github.io)를 등록합니다.</li>
+      </ol>
+      키와 주소는 이 브라우저에만 저장됩니다.
+      <p><button id="keyEdit" class="ghost" type="button">API 키 다시 입력</button></p>
+    </details>
+  </section>
+
+  <section>
+    <h2>골프장과 티업</h2>
+    <label for="q">골프장 이름</label>
+    <div class="inline"><input id="q" placeholder="예: 레이크사이드CC"><button id="qBtn">검색</button></div>
+    <div class="chips" id="recent"></div>
+    <ul class="list" id="results"></ul>
+    <div class="row">
+      <div><label for="date">날짜</label><input id="date" type="date"></div>
+      <div><label for="tee">티업 시간</label><input id="tee" type="time" value="07:30"></div>
+    </div>
+    <div style="margin-top:16px"><button id="calc" style="width:100%">출발 시간 계산</button></div>
+    <div class="err" id="err"></div>
+  </section>
+
+  <section id="out" hidden>
+    <h2 id="outTitle"></h2>
+    <div class="hint" id="fromLbl"></div>
+    <div class="big" id="depBig"></div>
+    <ol class="steps" id="steps"></ol>
+    <div class="tabs"><button id="tabGo" aria-pressed="true">가는 길</button><button id="tabBack" aria-pressed="false">오는 길</button></div>
+    <ul class="routes" id="routes"></ul>
+    <div id="map"></div>
+    <div class="legend"><span><i style="background:#2e8b4c"></i>원활</span><span><i style="background:#f2b705"></i>서행</span><span><i style="background:#e67e22"></i>지체</span><span><i style="background:#c0392b"></i>정체</span><span><i style="background:#9aa5a0"></i>다른 경로</span></div>
+    <div class="links" id="links"></div>
+    <p class="hint" id="note"></p>
+  </section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const LS='teeCalc.v1';
+let st={};try{st=JSON.parse(localStorage.getItem(LS))||{}}catch(e){}
+const save=()=>{try{localStorage.setItem(LS,JSON.stringify(st))}catch(e){}};
+// 예전 버전의 집 주소를 출발지로 옮김
+if(st.home&&!st.origin)st.origin={...st.home,q:st.homeAddr||st.home.name};
+delete st.home;delete st.homeAddr;
+st.favs=st.favs||[];st.recentOrigins=st.recentOrigins||[];
+if(st.origin&&!st.recentOrigins.length)st.recentOrigins=[st.origin];
+save();
+
+let course=null,result=null,leg='go',sel={go:0,back:0},map=null,layers=null;
+const COLORS=['#2e8b4c','#2b6cb0','#8e44ad','#d35400'];
+const TRAFFIC={1:'#c0392b',2:'#e67e22',3:'#f2b705',4:'#2e8b4c',6:'#c0392b'};
+
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const hm=d=>pad(d.getHours())+':'+pad(d.getMinutes());
+const ymdhm=d=>''+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+pad(d.getHours())+pad(d.getMinutes());
+const dur=s=>{const m=Math.round(s/60),h=Math.floor(m/60);return h?`${h}시간 ${m%60}분`:`${m}분`};
+const km=m=>(m/1000).toFixed(1)+'km';
+const won=n=>n?`통행료 ${n.toLocaleString()}원`:'통행료 없음';
+const days=['일','월','화','수','목','금','토'];
+const dayLabel=d=>`${d.getMonth()+1}월 ${d.getDate()}일(${days[d.getDay()]})`;
+const floorMin=ms=>new Date(Math.floor(ms/60e3)*60e3);
+
+$('key').value=st.key||'';
+$('jskey').value=st.jsKey||'';
+$('keyBox').hidden=!!st.key&&(!!st.jsKey||!/^http/.test(location.protocol));
+$('keyEdit').addEventListener('click',()=>{$('keyBox').hidden=false;$('key').focus()});
+$('early').value=st.early??30;
+$('round').value=st.round??5;
+const t=new Date();t.setDate(t.getDate()+1);
+$('date').value=`${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}`;
+
+async function kakao(url){
+  const key=($('key').value||'').trim();
+  if(!key){$('keyBox').hidden=false;throw new Error('카카오 REST API 키를 먼저 넣어주세요.')}
+  let r;
+  try{r=await fetch(url,{headers:{Authorization:'KakaoAK '+key}})}
+  catch(e){throw new Error('카카오 서버에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요.')}
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(`카카오 API 오류(${r.status}): ${j.msg||j.message||j.errorType||'알 수 없음'}`+(r.status===401||r.status===403?'\n키가 맞는지, 카카오맵 사용 설정이 켜져 있는지 확인해 주세요.':''));
+  return j;
+}
+const local=(kind,q)=>kakao(`https://dapi.kakao.com/v2/local/search/${kind}.json?size=8&query=${encodeURIComponent(q)}`);
+
+$('key').addEventListener('change',()=>{st.key=$('key').value.trim();save()});
+$('jskey').addEventListener('change',()=>{st.jsKey=$('jskey').value.trim();save()});
+for(const id of['early','round'])$(id).addEventListener('change',()=>{st[id]=+$(id).value;save()});
+
+/* ---------- 출발지 ---------- */
+const same=(a,b)=>!!(a&&b)&&Math.abs(a.x-b.x)<1e-5&&Math.abs(a.y-b.y)<1e-5;
+const short=o=>o.label||o.q||o.name;
+function setOrigin(o){
+  const fav=st.favs.find(f=>same(f,o));if(fav)o.label=fav.label;
+  st.origin=o;
+  st.recentOrigins=[o,...st.recentOrigins.filter(r=>!same(r,o))].slice(0,5);
+  save();$('home').value=o.q||o.name;$('homeResults').innerHTML='';$('setupErr').textContent='';drawOrigins();
+}
+function drawOrigins(){
+  const o=st.origin;
+  $('homeInfo').innerHTML=o?`현재 출발지: <b>${esc(short(o))}</b> · ${esc(o.name)}`:'출발지를 검색해서 정해 주세요.';
+  $('favs').innerHTML=st.favs.length?'<span class="t">즐겨찾기</span>'+st.favs.map((f,i)=>`<span class="chip fav"><button data-f="${i}" title="${esc(f.name)}">${esc(f.label)}</button><button class="x" data-fx="${i}" aria-label="${esc(f.label)} 즐겨찾기 삭제">×</button></span>`).join(''):'';
+  const rec=st.recentOrigins.map((r,i)=>[r,i]).filter(([r])=>!same(r,o));
+  $('recentHome').innerHTML=rec.length?'<span class="t">최근</span>'+rec.map(([r,i])=>`<span class="chip"><button data-r="${i}" title="${esc(r.name)}">${esc(short(r))}</button></span>`).join(''):'';
+  const full=st.favs.length>=3,already=st.favs.some(f=>same(f,o));
+  $('favBtn').disabled=!o||full||already;
+  $('favBtn').textContent=already?'즐겨찾기에 있음':full?'즐겨찾기는 3개까지':'현재 출발지 즐겨찾기';
+}
+$('favs').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.fx!=null){st.favs.splice(+b.dataset.fx,1);save();drawOrigins();return}
+  setOrigin({...st.favs[+b.dataset.f]});
+});
+$('recentHome').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setOrigin({...st.recentOrigins[+b.dataset.r]})});
+$('favBtn').addEventListener('click',()=>{
+  const o=st.origin;if(!o||st.favs.length>=3)return;
+  const label=$('favName').value.trim()||(o.q||o.name).slice(0,12);
+  st.favs.push({...o,label});o.label=label;
+  st.recentOrigins.forEach(r=>{if(same(r,o))r.label=label});
+  $('favName').value='';save();drawOrigins();
+});
+drawOrigins();
+$('home').value=st.origin?(st.origin.q||st.origin.name):'';
+
+let homeFound=[];
+$('homeBtn').addEventListener('click',searchHome);
+$('home').addEventListener('keydown',e=>{if(e.key==='Enter')searchHome()});
+async function searchHome(){
+  $('setupErr').textContent='';const q=$('home').value.trim();if(!q)return;
+  try{
+    const a=await local('address',q);
+    homeFound=a.documents.map(d=>({name:d.road_address?.address_name||d.address_name,x:+d.x,y:+d.y,q}));
+    if(homeFound.length<2){
+      const k=await local('keyword',q);
+      homeFound=homeFound.concat(k.documents.map(d=>({name:d.place_name+' · '+(d.road_address_name||d.address_name),x:+d.x,y:+d.y,q:d.place_name})));
+    }
+    if(!homeFound.length)throw new Error('출발지를 찾지 못했습니다. 다른 이름이나 도로명 주소로 다시 검색해 주세요.');
+    if(homeFound.length===1){setOrigin(homeFound[0]);return}
+    $('homeResults').innerHTML=homeFound.map((h,i)=>`<li><button data-i="${i}">${esc(h.name)}</button></li>`).join('');
+  }catch(e){$('setupErr').textContent=e.message}
+}
+$('homeResults').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setOrigin(homeFound[+b.dataset.i])});
+
+/* ---------- 골프장 ---------- */
+function drawRecent(){
+  const r=st.recent||[];
+  $('recent').innerHTML=r.length?'<span class="t">최근</span>'+r.map((c,i)=>`<span class="chip"><button data-i="${i}">${esc(c.name)}</button></span>`).join(''):'';
+}
+$('recent').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;pick((st.recent||[])[+b.dataset.i]);$('results').innerHTML='';});
+function pick(c){course=c;$('q').value=c.name;for(const b of $('results').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.id===c.id)}
+drawRecent();
+
+let found=[];
+$('qBtn').addEventListener('click',search);
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter')search()});
+async function search(){
+  $('err').textContent='';const q=$('q').value.trim();if(!q)return;
+  try{
+    let docs=(await local('keyword',q)).documents;
+    const golf=docs.filter(d=>/골프/.test(d.category_name));
+    if(!golf.length&&!/골프|cc|컨트리/i.test(q)){const j2=await local('keyword',q+' 골프장');if(j2.documents.length)docs=j2.documents}
+    else if(golf.length)docs=golf.concat(docs.filter(d=>!golf.includes(d)));
+    found=docs.map(d=>({id:d.id,name:d.place_name,addr:d.road_address_name||d.address_name,x:+d.x,y:+d.y}));
+    if(!found.length){$('results').innerHTML='';$('err').textContent='검색 결과가 없습니다.';return}
+    $('results').innerHTML=found.map(c=>`<li><button data-id="${esc(c.id)}" aria-pressed="false">${esc(c.name)}<small>${esc(c.addr)}</small></button></li>`).join('');
+    pick(found[0]);
+  }catch(e){$('err').textContent=e.message}
+}
+$('results').addEventListener('click',e=>{const b=e.target.closest('button');if(b)pick(found.find(c=>c.id===b.dataset.id))});
+
+/* ---------- 길찾기 ---------- */
+function parseRoutes(j){
+  return (j.routes||[]).filter(r=>r.result_code===0).map(r=>{
+    const roads=(r.sections||[]).flatMap(s=>s.roads||[]);
+    const byName={};
+    for(const rd of roads)if(rd.name)byName[rd.name]=(byName[rd.name]||0)+rd.distance;
+    const main=Object.entries(byName).sort((a,b)=>b[1]-a[1]).slice(0,3).map(e=>e[0]);
+    return{sec:r.summary.duration,m:r.summary.distance,toll:r.summary.fare?.toll||0,main,roads};
+  });
+}
+const OPTS=[['추천','priority=RECOMMEND&alternatives=true'],['최단시간','priority=TIME'],['최단거리','priority=DISTANCE'],['무료도로','priority=RECOMMEND&avoid=toll']];
+async function route1(from,to,when,opt){
+  const base=`origin=${from.x},${from.y}&destination=${to.x},${to.y}&${opt}`;
+  if(when>new Date(Date.now()+5*60e3)){
+    try{
+      const rs=parseRoutes(await kakao(`https://apis-navi.kakaomobility.com/v1/future/directions?${base}&departure_time=${ymdhm(when)}`));
+      if(rs.length)return{routes:rs,future:true};
+    }catch(e){if(/\((401|403)\)/.test(e.message))throw e}
+  }
+  const j=await kakao(`https://apis-navi.kakaomobility.com/v1/directions?${base}`);
+  const rs=parseRoutes(j);
+  if(!rs.length)throw new Error('경로를 찾지 못했습니다'+(j.routes?.[0]?.result_msg?': '+j.routes[0].result_msg:'.'));
+  return{routes:rs,future:false};
+}
+// all=true면 카카오맵처럼 추천·최단시간·최단거리·무료도로 경로를 함께 가져옵니다
+async function drive(from,to,when,all){
+  if(!all)return route1(from,to,when,OPTS[0][1]);
+  const res=await Promise.all(OPTS.map(([n,o],i)=>route1(from,to,when,o).catch(e=>{if(!i)throw e;return null})));
+  const routes=[];
+  res.forEach((r,i)=>{if(!r)return;r.routes.forEach((x,k)=>{
+    const dup=routes.find(y=>Math.abs(y.m-x.m)<=Math.max(50,x.m*.003)&&Math.abs(y.sec-x.sec)<=60);
+    if(dup){if(!dup.tags.includes(OPTS[i][0]))dup.tags.push(OPTS[i][0]);return}
+    routes.push({...x,tags:[k?'대안 경로':OPTS[i][0]]});
+  })});
+  return{routes,future:res[0].future};
+}
+
+$('calc').addEventListener('click',async()=>{
+  $('err').textContent='';
+  try{
+    if(!st.origin)throw new Error('출발지를 먼저 정해 주세요.');
+    if(!course)throw new Error('골프장을 검색해서 골라주세요.');
+    if(!$('date').value||!$('tee').value)throw new Error('날짜와 티업 시간을 넣어주세요.');
+    $('calc').disabled=true;$('calc').textContent='예측 교통으로 계산 중…';
+    const early=+$('early').value||0,round=+$('round').value||5;
+    const tee=new Date($('date').value+'T'+$('tee').value);
+    const arrive=new Date(tee-early*60e3);
+    const origin=st.origin;
+    // 출발 시각에 따라 소요시간이 바뀌므로 몇 번 맞춰 봅니다
+    let dep=new Date(arrive-90*60e3),go;
+    for(let i=0;i<4;i++){
+      go=await drive(origin,course,dep,false);
+      const next=floorMin(arrive-go.routes[0].sec*1e3);
+      if(Math.abs(next-dep)<2*60e3)break;
+      dep=next;
+    }
+    go=await drive(origin,course,dep,true);
+    const end=new Date(+tee+round*3600e3);
+    const back=await drive(course,origin,end,true);
+    st.recent=[course,...(st.recent||[]).filter(c=>c.id!==course.id)].slice(0,6);save();drawRecent();
+    result={origin,course:{...course},tee,arrive,end,early,round,go,back};
+    sel={go:0,back:0};leg='go';
+    render();
+    $('out').hidden=false;$('out').scrollIntoView({behavior:'smooth',block:'start'});
+    setTimeout(drawMap,200);
+  }catch(e){$('err').textContent=e.message}
+  finally{$('calc').disabled=false;$('calc').textContent='출발 시간 계산'}
+});
+
+function render(){
+  const R=result,g=R.go.routes[sel.go],b=R.back.routes[sel.back];
+  const dep=floorMin(R.arrive-g.sec*1e3);
+  const home=new Date(+R.end+b.sec*1e3);
+  $('outTitle').textContent=`${R.course.name} · ${dayLabel(R.tee)} ${hm(R.tee)} 티업`;
+  $('fromLbl').textContent=`${short(R.origin)}에서 출발`;
+  $('depBig').textContent=hm(dep);
+  const items=[
+    [dep,'출발지 출발',`가는 길 ${dur(g.sec)} · ${km(g.m)}${g.main.length?' · '+g.main.slice(0,2).join(', '):''}`,true],
+    [new Date(+dep+g.sec*1e3),'골프장 도착',`티업 ${R.early}분 전`],
+    [R.tee,'티업',''],
+    [R.end,'라운드 종료',`티업 후 ${R.round}시간`],
+    [home,'출발지 도착',`오는 길 ${dur(b.sec)} · ${km(b.m)}${b.main.length?' · '+b.main.slice(0,2).join(', '):''}`,true],
+  ];
+  $('steps').innerHTML=items.map(([d,a,s,k])=>`<li class="${k?'key':''}"><b>${hm(d)}</b> ${esc(a)}<span>${esc(s)}</span></li>`).join('');
+  $('tabGo').setAttribute('aria-pressed',leg==='go');$('tabBack').setAttribute('aria-pressed',leg==='back');
+  const Lg=R[leg],best=Lg.routes[0].sec;
+  $('routes').innerHTML=Lg.routes.map((r,i)=>{
+    const when=leg==='go'?`${hm(floorMin(R.arrive-r.sec*1e3))} 출발`:`${hm(new Date(+R.end+r.sec*1e3))} 도착`;
+    const diff=i&&Math.abs(r.sec-best)>=60?` (${r.sec>best?'+':'−'}${Math.round(Math.abs(r.sec-best)/60)}분)`:'';
+    return`<li><button data-i="${i}" aria-pressed="${i===sel[leg]}"><span class="n" style="background:${COLORS[i%4]}">${i+1}</span><span class="tm">${dur(r.sec)}${diff}</span><span class="dep">${when}</span><span class="sub">${esc((r.tags||[]).join('·'))} · ${km(r.m)} · ${won(r.toll)}${r.main.length?' · '+esc(r.main.join(' → ')):''}</span></button></li>`;
+  }).join('');
+  if(Lg.routes.length===1)$('routes').insertAdjacentHTML('beforeend','<li class="hint">이 구간은 추천·최단시간·최단거리·무료도로가 모두 같은 경로입니다.</li>');
+  const h=R.origin,c=R.course,hn=encodeURIComponent(short(h)),cn=encodeURIComponent(c.name);
+  $('links').innerHTML=[
+    [`https://map.naver.com/p/directions/${h.x},${h.y},${hn},,/${c.x},${c.y},${cn},,/-/car`,'네이버지도 가는 길'],
+    [`https://map.naver.com/p/directions/${c.x},${c.y},${cn},,/${h.x},${h.y},${hn},,/-/car`,'네이버지도 오는 길'],
+    [`https://map.kakao.com/link/by/car/${hn},${h.y},${h.x}/${cn},${c.y},${c.x}`,'카카오맵 가는 길'],
+  ].map(([u,t])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`).join('');
+  const notes=['소요시간은 카카오모빌리티의 해당 날짜·시각 출발 기준 예측 교통입니다. 경로를 누르면 시간표와 지도가 그 경로로 바뀝니다.'];
+  if(!R.go.future||!R.back.future)notes.push('일부 구간은 예측 범위를 벗어나 현재 교통 기준으로 계산했습니다.');
+  $('note').textContent=notes.join(' ');
+}
+$('routes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sel[leg]=+b.dataset.i;render();drawMap()});
+$('tabGo').addEventListener('click',()=>{leg='go';render();drawMap()});
+$('tabBack').addEventListener('click',()=>{leg='back';render();drawMap()});
+
+const pts=rd=>{const v=rd.vertexes||[],o=[];for(let i=0;i+1<v.length;i+=2)o.push([v[i+1],v[i]]);return o};
+let kakaoP=null,kmap=null,kobjs=[];
+function loadKakao(){
+  if(kakaoP)return kakaoP;
+  const k=st.jsKey;
+  if(!k||!/^http/.test(location.protocol))return kakaoP=Promise.resolve(false);
+  return kakaoP=new Promise(res=>{
+    const sc=document.createElement('script');
+    sc.src=`https://dapi.kakao.com/v2/maps/sdk.js?appkey=${encodeURIComponent(k)}&autoload=false`;
+    sc.onload=()=>{try{kakao.maps.load(()=>res(true))}catch(e){res(false)}};
+    sc.onerror=()=>res(false);
+    setTimeout(()=>res(false),8000);
+    document.head.appendChild(sc);
+  });
+}
+async function drawMap(){
+  if(!result)return;
+  const R=result,Lg=R[leg],s=sel[leg];
+  const lines=[];
+  Lg.routes.forEach((r,i)=>{if(i===s)return;for(const rd of r.roads)lines.push({p:pts(rd),color:'#9aa5a0',w:5,o:.75,i})});
+  for(const rd of Lg.routes[s].roads)lines.push({p:pts(rd),color:'#ffffff',w:10,o:.9});
+  for(const rd of Lg.routes[s].roads)lines.push({p:pts(rd),color:TRAFFIC[rd.traffic_state]||COLORS[s%4],w:6,o:1});
+  const from=leg==='go'?R.origin:R.course,to=leg==='go'?R.course:R.origin;
+  const pins=[[from,'#1f6b3a','출발 · '+short(from).slice(0,14)],[to,'#c0392b','도착 · '+short(to).slice(0,14)]];
+  const all=lines.flatMap(l=>l.p);
+  const choose=i=>{sel[leg]=i;render();drawMap()};
+  if(!map&&!kmap&&await loadKakao()){
+    kmap=new kakao.maps.Map($('map'),{center:new kakao.maps.LatLng(from.y,from.x),level:8});
+    kmap.addControl(new kakao.maps.ZoomControl(),kakao.maps.ControlPosition.RIGHT);
+  }
+  if(kmap){
+    kmap.relayout();
+    kobjs.forEach(o=>o.setMap(null));kobjs=[];
+    const LL=([la,lo])=>new kakao.maps.LatLng(la,lo);
+    for(const l of lines){
+      const pl=new kakao.maps.Polyline({map:kmap,path:l.p.map(LL),strokeWeight:l.w,strokeColor:l.color,strokeOpacity:l.o});
+      if(l.i!=null)kakao.maps.event.addListener(pl,'click',()=>choose(l.i));
+      kobjs.push(pl);
+    }
+    for(const[p,c,txt]of pins){
+      kobjs.push(new kakao.maps.CustomOverlay({map:kmap,position:LL([p.y,p.x]),yAnchor:1,content:`<div style="display:flex;flex-direction:column;align-items:center;font:600 13px 'Gothic A1',sans-serif"><span style="background:#fff;color:#13221a;border:1px solid #ccc;border-radius:6px;padding:2px 8px;white-space:nowrap;box-shadow:0 1px 4px rgb(0 0 0/.2)">${esc(txt)}</span><span style="width:18px;height:18px;border-radius:50%;background:${c};border:3px solid #fff;margin-top:4px;box-shadow:0 1px 4px rgb(0 0 0/.3)"></span></div>`}));
+    }
+    if(all.length){const b=new kakao.maps.LatLngBounds();all.forEach(x=>b.extend(LL(x)));kmap.setBounds(b,40,40,40,40)}
+    return;
+  }
+  if(!window.L){$('map').innerHTML='<p class="hint" style="padding:12px">지도를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.</p>';return}
+  if(!map){
+    map=L.map('map',{scrollWheelZoom:false});
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles &copy; Esri'}).addTo(map);
+    layers=L.layerGroup().addTo(map);
+  }
+  map.invalidateSize();
+  layers.clearLayers();
+  for(const l of lines){const pl=L.polyline(l.p,{color:l.color,weight:l.w,opacity:l.o}).addTo(layers);if(l.i!=null)pl.on('click',()=>choose(l.i))}
+  for(const[p,c,txt]of pins)L.circleMarker([p.y,p.x],{radius:9,color:'#fff',weight:3,fillColor:c,fillOpacity:1}).bindTooltip(esc(txt),{permanent:true,direction:'top',offset:[0,-8]}).addTo(layers);
+  if(all.length)map.fitBounds(L.latLngBounds(all),{padding:[30,30]});
+}
+}
+</script>
+</body>
+</html>
