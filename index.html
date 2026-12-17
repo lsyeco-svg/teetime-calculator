@@ -190,7 +190,7 @@ $('early').value=st.early??30;
 $('round').value=st.round??5;
 $('viaGo').checked=st.viaGo??true;
 $('viaBack').checked=!!st.viaBack;
-if(st.viaStop===10)delete st.viaStop;
+if(!(st.viaStop>0)||st.viaStop===10)delete st.viaStop;
 $('viaStop').value=st.viaStop??5;
 const t=new Date();t.setDate(t.getDate()+1);
 $('date').value=`${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}`;
@@ -209,7 +209,7 @@ async function api(url){
 const local=(kind,q)=>api(`https://dapi.kakao.com/v2/local/search/${kind}.json?size=8&query=${encodeURIComponent(q)}`);
 
 $('key').addEventListener('change',()=>{st.key=$('key').value.trim();save()});
-for(const id of['early','round','viaStop'])$(id).addEventListener('change',()=>{st[id]=+$(id).value;save()});
+for(const id of['early','round','viaStop'])$(id).addEventListener('change',()=>{if($(id).value==='')delete st[id];else st[id]=+$(id).value;save()});
 for(const id of['viaGo','viaBack'])$(id).addEventListener('change',()=>{st[id]=$(id).checked;save()});
 
 /* ---------- 장소 검색 (출발지·경유지 공용) ---------- */
