@@ -147,7 +147,7 @@ ol.guide{padding-left:20px;margin:8px 0}
         <div class="links" id="linksBack"></div>
       </div>
     </div>
-    <p class="hint">지도 위 번호는 목록의 경로 번호입니다. 경로나 지도 위 번호를 누르면 시간표가 그 경로 기준으로 바뀝니다. 소요시간은 카카오모빌리티의 해당 날짜·시각 출발 기준 예측 교통입니다.<span id="note"></span></p>
+    <p class="hint">지도 위 시간 표시는 목록과 같은 색의 경로입니다. 경로나 지도 위 시간 표시를 누르면 시간표가 그 경로 기준으로 바뀝니다. 소요시간은 카카오모빌리티의 해당 날짜·시각 출발 기준 예측 교통입니다.<span id="note"></span></p>
   </section>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -463,7 +463,7 @@ async function drawMap(leg){
     if(on)lines.push({p,color:'#ffffff',w:11,o:1,i});
     lines.push({p,color:COLORS[i%4],w:on?7:5,o:on?1:.65,i});
     const at=p[Math.floor(p.length*Math.min(.8,.22+.16*i))];
-    if(at)tags.push({at,i,on,txt:`${i+1} ${dur(L0.routes[i].sec)}`});
+    if(at)tags.push({at,i,on,txt:dur(L0.routes[i].sec)});
   }
   const pins=[[from,'#1f6b3a','출발 · '+short(from).slice(0,14)],[to,'#c0392b','도착 · '+short(to).slice(0,14)]];
   if(via)pins.push([via,'#d35400','경유 · '+short(via).slice(0,14)]);
