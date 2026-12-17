@@ -108,15 +108,6 @@ ol.guide{padding-left:20px;margin:8px 0}
     <input id="viaStop" type="number" min="0" step="5" value="5" style="max-width:160px">
 
     <div class="err" id="setupErr"></div>
-    <details style="margin-top:16px"><summary>API 키 설정</summary>
-      <ol class="guide">
-        <li><a href="https://developers.kakao.com/console/app" target="_blank" rel="noopener">카카오 디벨로퍼스</a>에 로그인해 애플리케이션을 하나 만듭니다.</li>
-        <li>앱 설정 &gt; 앱 키에서 <b>REST API 키</b>를 복사해 붙여넣습니다.</li>
-        <li>제품 설정 &gt; <b>카카오맵</b> 사용 설정을 켭니다.</li>
-      </ol>
-      키와 주소는 이 브라우저에만 저장됩니다.
-      <p><button id="keyEdit" class="ghost" type="button">API 키 다시 입력</button></p>
-    </details>
   </section>
 
   <section>
@@ -195,7 +186,6 @@ const addS=(d,s)=>new Date(+d+s*1e3);
 
 $('key').value=st.key||'';
 $('keyBox').hidden=!!st.key;
-$('keyEdit').addEventListener('click',()=>{$('keyBox').hidden=false;$('key').focus()});
 $('early').value=st.early??30;
 $('round').value=st.round??5;
 $('viaGo').checked=st.viaGo??true;
@@ -212,6 +202,7 @@ async function api(url){
   try{r=await fetch(url,{headers:{Authorization:'KakaoAK '+key}})}
   catch(e){throw new Error('카카오 서버에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요.')}
   const j=await r.json().catch(()=>({}));
+  if(r.status===401)$('keyBox').hidden=false;
   if(!r.ok)throw new Error(`카카오 API 오류(${r.status}): ${j.msg||j.message||j.errorType||'알 수 없음'}`+(r.status===401||r.status===403?'\n키가 맞는지, 카카오맵 사용 설정이 켜져 있는지 확인해 주세요.':''));
   return j;
 }
