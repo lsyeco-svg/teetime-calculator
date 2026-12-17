@@ -128,7 +128,7 @@ ol.guide{padding-left:20px;margin:8px 0}
     <div class="tabs"><button id="tabGo" aria-pressed="true">가는 길</button><button id="tabBack" aria-pressed="false">오는 길</button></div>
     <ul class="routes" id="routes"></ul>
     <div id="map"></div>
-    <div class="legend"><span><i style="background:#2e8b4c"></i>원활</span><span><i style="background:#f2b705"></i>서행</span><span><i style="background:#e67e22"></i>지체</span><span><i style="background:#c0392b"></i>정체</span><span><i style="background:#9aa5a0"></i>다른 경로</span></div>
+    <p class="hint">지도 위 번호는 목록의 경로 번호입니다. 선이나 번호를 누르면 그 경로로 바뀝니다.</p>
     <div class="links" id="links"></div>
     <p class="hint" id="note"></p>
   </section>
@@ -392,9 +392,16 @@ async function drawMap(){
   if(!result)return;
   const R=result,Lg=R[leg],s=sel[leg];
   const lines=[];
-  Lg.routes.forEach((r,i)=>{if(i===s)return;for(const rd of r.roads)lines.push({p:pts(rd),color:'#9aa5a0',w:5,o:.75,i})});
-  for(const rd of Lg.routes[s].roads)lines.push({p:pts(rd),color:'#ffffff',w:10,o:.9});
-  for(const rd of Lg.routes[s].roads)lines.push({p:pts(rd),color:TRAFFIC[rd.traffic_state]||COLORS[s%4],w:6,o:1});
+  // 모든 경로를 각자 색으로 그리고, 고른 경로는 흰 테두리와 함께 맨 위에 굵게 그립니다
+  const order=Lg.routes.map((r,i)=>i).filter(i=>i!==s).concat(s);
+  const tags=[];
+  for(const i of order){
+    const p=Lg.routes[i].roads.flatMap(pts),on=i===s;
+    if(on)lines.push({p,color:'#ffffff',w:11,o:1,i});
+    lines.push({p,color:COLORS[i%4],w:on?7:5,o:on?1:.65,i});
+    const f=Math.min(.85,.3+.15*i),at=p[Math.floor(p.length*f)];
+    if(at)tags.push({at,i,on,txt:`${i+1} ${dur(Lg.routes[i].sec)}`});
+  }
   const from=leg==='go'?R.origin:R.course,to=leg==='go'?R.course:R.origin;
   const pins=[[from,'#1f6b3a','출발 · '+short(from).slice(0,14)],[to,'#c0392b','도착 · '+short(to).slice(0,14)]];
   const all=lines.flatMap(l=>l.p);
@@ -412,8 +419,14 @@ async function drawMap(){
       if(l.i!=null)window.kakao.maps.event.addListener(pl,'click',()=>choose(l.i));
       kobjs.push(pl);
     }
+    const KO=(pos,html,y,z)=>{const d=document.createElement('div');d.innerHTML=html;const o=new window.kakao.maps.CustomOverlay({map:kmap,position:pos,yAnchor:y,zIndex:z,content:d});kobjs.push(o);return d};
+    for(const t of tags){
+      const d=KO(LL(t.at),`<span style="display:inline-block;cursor:pointer;background:${COLORS[t.i%4]};color:#fff;font:700 ${t.on?14:12}px 'Gothic A1',sans-serif;padding:${t.on?'4px 10px':'2px 8px'};border-radius:999px;border:2px solid #fff;box-shadow:0 1px 4px rgb(0 0 0/.35);white-space:nowrap">${esc(t.txt)}</span>`,.5,t.on?5:4);
+      d.addEventListener('click',()=>choose(t.i));
+    }
     for(const[p,c,txt]of pins){
-      kobjs.push(new window.kakao.maps.CustomOverlay({map:kmap,position:LL([p.y,p.x]),yAnchor:1,content:`<div style="display:flex;flex-direction:column;align-items:center;font:600 13px 'Gothic A1',sans-serif"><span style="background:#fff;color:#13221a;border:1px solid #ccc;border-radius:6px;padding:2px 8px;white-space:nowrap;box-shadow:0 1px 4px rgb(0 0 0/.2)">${esc(txt)}</span><span style="width:18px;height:18px;border-radius:50%;background:${c};border:3px solid #fff;margin-top:4px;box-shadow:0 1px 4px rgb(0 0 0/.3)"></span></div>`}));
+      KO(LL([p.y,p.x]),`<span style="display:block;width:18px;height:18px;border-radius:50%;background:${c};border:3px solid #fff;box-shadow:0 1px 4px rgb(0 0 0/.4)"></span>`,.5,6);
+      KO(LL([p.y,p.x]),`<span style="display:inline-block;background:#fff;color:#13221a;border:1px solid #ccc;border-radius:6px;padding:2px 8px;white-space:nowrap;font:600 13px 'Gothic A1',sans-serif;box-shadow:0 1px 4px rgb(0 0 0/.2)">${esc(txt)}</span>`,1.9,6);
     }
     if(all.length){const b=new window.kakao.maps.LatLngBounds();all.forEach(x=>b.extend(LL(x)));kmap.setBounds(b,40,40,40,40)}
     return;
@@ -427,6 +440,7 @@ async function drawMap(){
   map.invalidateSize();
   layers.clearLayers();
   for(const l of lines){const pl=L.polyline(l.p,{color:l.color,weight:l.w,opacity:l.o}).addTo(layers);if(l.i!=null)pl.on('click',()=>choose(l.i))}
+  for(const t of tags)L.marker(t.at,{icon:L.divIcon({className:'',html:`<span style="background:${COLORS[t.i%4]};color:#fff;font:700 12px sans-serif;padding:2px 8px;border-radius:999px;border:2px solid #fff;white-space:nowrap">${esc(t.txt)}</span>`,iconSize:null})}).on('click',()=>choose(t.i)).addTo(layers);
   for(const[p,c,txt]of pins)L.circleMarker([p.y,p.x],{radius:9,color:'#fff',weight:3,fillColor:c,fillOpacity:1}).bindTooltip(esc(txt),{permanent:true,direction:'top',offset:[0,-8]}).addTo(layers);
   if(all.length)map.fitBounds(L.latLngBounds(all),{padding:[30,30]});
 }
