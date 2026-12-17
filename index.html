@@ -48,7 +48,8 @@ button:disabled{opacity:.5;cursor:default}
 .cur button{min-height:32px;padding:2px 10px;font-size:14px}
 .hint{font-size:14px;color:var(--mute);margin:8px 0 0}
 .err{color:var(--err);font-size:14px;margin-top:8px;white-space:pre-wrap}
-.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:24px;align-items:start}
+.top{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;justify-content:space-between}
+.dep1{display:flex;align-items:baseline;gap:8px}.dep1 span{color:var(--mute);font-size:15px}.dep1 b{font-size:clamp(32px,7vw,44px);font-weight:800;line-height:1;color:var(--grass)}
 .big{font-size:clamp(40px,9vw,64px);font-weight:800;line-height:1;color:var(--grass);margin:4px 0}
 .steps{list-style:none;margin:16px 0 0;padding:0;border-left:3px solid var(--grass)}
 .steps li{position:relative;padding:3px 0 12px 18px}
@@ -70,7 +71,7 @@ button:disabled{opacity:.5;cursor:default}
 .links a{color:var(--grass);font-weight:600}
 details summary{cursor:pointer;font-weight:600}
 ol.guide{padding-left:20px;margin:8px 0}
-@media(max-width:900px){main,.legs,.top{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){main,.legs{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:520px){.row{grid-template-columns:1fr}.map{height:320px}}
 </style>
 </head>
@@ -130,12 +131,8 @@ ol.guide{padding-left:20px;margin:8px 0}
 
   <section id="out" hidden>
     <div class="top">
-      <div>
-        <h2 id="outTitle"></h2>
-        <div class="hint" id="fromLbl"></div>
-        <div class="big" id="depBig"></div>
-      </div>
-      <ol class="steps" id="steps"></ol>
+      <div><h2 id="outTitle" style="margin:0"></h2><div class="hint" id="fromLbl" style="margin:2px 0 0"></div></div>
+      <div class="dep1"><span>출발</span><b id="depBig"></b></div>
     </div>
     <div class="legs">
       <div>
@@ -364,6 +361,7 @@ async function drive(from,to,via,when,all){
     if(dup){if(!dup.tags.includes(OPTS[i][0]))dup.tags.push(OPTS[i][0]);return}
     routes.push({...x,tags:[k?'대안 경로':OPTS[i][0]]});
   })});
+  routes.sort((a,b)=>a.sec-b.sec||a.m-b.m);
   return{routes,future:res[0].future};
 }
 
@@ -407,14 +405,14 @@ function render(){
   const dep=floorMin(R.arrive-(g.sec+sg)*1e3);
   const vname=R.via?short(R.via):'';
   $('outTitle').textContent=`${R.course.name} · ${dayLabel(R.tee)} ${hm(R.tee)} 티업`;
-  $('fromLbl').textContent=`${short(R.origin)}에서 출발`;
+  $('fromLbl').textContent=`${short(R.origin)} 출발`+(R.viaGo?` · ${vname} 경유(${hm(addS(dep,g.legs[0]||0))} 도착)`:'');
   $('depBig').textContent=hm(dep);
   const items=[[dep,'출발지 출발',`가는 길 ${dur(g.sec)} · ${km(g.m)}${g.main.length?' · '+g.main.slice(0,2).join(', '):''}`,'key']];
   if(R.viaGo){const a=addS(dep,g.legs[0]||0);items.push([a,`경유지 도착 · ${vname}`,`${R.stop/60}분 머문 뒤 ${hm(addS(a,R.stop))} 출발`,'via'])}
   items.push([addS(dep,g.sec+sg),'골프장 도착',`티업 ${R.early}분 전`],[R.tee,'티업',''],[R.end,'라운드 종료',`티업 후 ${R.round}시간`]);
   if(R.viaBack){const a=addS(R.end,b.legs[0]||0);items.push([a,`경유지 도착 · ${vname}`,`${R.stop/60}분 머문 뒤 ${hm(addS(a,R.stop))} 출발`,'via'])}
   items.push([addS(R.end,b.sec+sb),'출발지 도착',`오는 길 ${dur(b.sec)} · ${km(b.m)}${b.main.length?' · '+b.main.slice(0,2).join(', '):''}`,'key']);
-  $('steps').innerHTML=items.map(([d,a,s,k])=>`<li class="${k||''}"><b>${hm(d)}</b> ${esc(a)}<span>${esc(s)}</span></li>`).join('');
+  
   $('goSub').textContent=R.viaGo?`${vname} 경유`:'';
   $('backSub').textContent=R.viaBack?`${vname} 경유`:'';
   for(const leg of['go','back']){
@@ -422,7 +420,7 @@ function render(){
     $('routes'+id).innerHTML=L0.routes.map((r,i)=>{
       const when=leg==='go'?`${hm(floorMin(R.arrive-(r.sec+s)*1e3))} 출발`:`${hm(addS(R.end,r.sec+s))} 도착`;
       const diff=i&&Math.abs(r.sec-best)>=60?` (${r.sec>best?'+':'−'}${Math.round(Math.abs(r.sec-best)/60)}분)`:'';
-      return`<li><button data-leg="${leg}" data-i="${i}" aria-pressed="${i===sel[leg]}"><span class="n" style="background:${COLORS[i%4]}">${i+1}</span><span class="tm">${dur(r.sec)}${diff}</span><span class="dep">${when}</span><span class="sub">${esc((r.tags||[]).join('·'))} · ${km(r.m)} · ${won(r.toll)}${r.main.length?' · '+esc(r.main.join(' → ')):''}</span></button></li>`;
+      return`<li><button data-leg="${leg}" data-i="${i}" aria-pressed="${i===sel[leg]}"><span class="n" style="background:${COLORS[i%4]}">${i+1}</span><span class="tm">${dur(r.sec)}${diff}</span><span class="dep">${when}</span><span class="sub">${i===0?'가장 빠름 · ':''}${esc((r.tags||[]).join('·'))} · ${km(r.m)} · ${won(r.toll)}${r.main.length?' · '+esc(r.main.join(' → ')):''}</span></button></li>`;
     }).join('')+(L0.routes.length===1?'<li class="hint">추천·최단시간·최단거리·무료도로가 모두 같은 경로입니다.</li>':'');
   }
   const h=R.origin,c=R.course,hn=encodeURIComponent(short(h)),cn=encodeURIComponent(c.name);
