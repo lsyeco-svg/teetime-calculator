@@ -77,8 +77,8 @@ ol.guide{padding-left:20px;margin:8px 0}
     <h2>출발지</h2>
     <div id="keyBox"><label for="key">카카오 REST API 키</label>
     <input id="key" type="password" autocomplete="off" placeholder="카카오 디벨로퍼스 앱의 REST API 키">
-    <label for="jskey">카카오 JavaScript 키 (카카오맵 배경 지도용)</label>
-    <input id="jskey" type="password" autocomplete="off" placeholder="앱 키의 JavaScript 키"></div>
+    <label for="jskey" hidden>카카오 JavaScript 키</label>
+    <input id="jskey" type="hidden"></div>
     <label for="home">출발지 주소나 장소 이름</label>
     <div class="inline"><input id="home" placeholder="예: 서울 중구 세종대로 110"><button id="homeBtn">검색</button></div>
     <ul class="list" id="homeResults"></ul>
@@ -164,7 +164,7 @@ const floorMin=ms=>new Date(Math.floor(ms/60e3)*60e3);
 
 $('key').value=st.key||'';
 $('jskey').value=st.jsKey||'';
-$('keyBox').hidden=!!st.key&&(!!st.jsKey||!/^http/.test(location.protocol));
+$('keyBox').hidden=!!st.key;
 $('keyEdit').addEventListener('click',()=>{$('keyBox').hidden=false;$('key').focus()});
 $('early').value=st.early??30;
 $('round').value=st.round??5;
@@ -375,10 +375,12 @@ $('tabGo').addEventListener('click',()=>{leg='go';render();drawMap()});
 $('tabBack').addEventListener('click',()=>{leg='back';render();drawMap()});
 
 const pts=rd=>{const v=rd.vertexes||[],o=[];for(let i=0;i+1<v.length;i+=2)o.push([v[i+1],v[i]]);return o};
+// 카카오 JavaScript 키는 등록된 도메인(lsyeco-svg.github.io)에서만 동작하는 공개용 키입니다
+const JS_KEY='3a6b7e64b316ed8c71a2fb68a70e3b10';
 let kakaoP=null,kmap=null,kobjs=[];
 function loadKakao(){
   if(kakaoP)return kakaoP;
-  const k=st.jsKey;
+  const k=st.jsKey||JS_KEY;
   if(!k||!/^http/.test(location.protocol))return kakaoP=Promise.resolve(false);
   return kakaoP=new Promise(res=>{
     const sc=document.createElement('script');
