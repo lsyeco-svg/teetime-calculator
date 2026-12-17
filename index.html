@@ -485,7 +485,7 @@ async function drawMap(leg){
       M.objs.push(pl);
     }
     const KO=(pos,html,y,z)=>{const d=document.createElement('div');d.innerHTML=html;M.objs.push(new KM.CustomOverlay({map:M.k,position:pos,yAnchor:y,zIndex:z,content:d}));return d};
-    for(const t of tags)KO(LL(t.at),tagHtml(t),.5,t.on?5:4).addEventListener('click',()=>choose(leg,t.i));
+    for(const t of tags)KO(LL(t.at),tagHtml(t),.5,t.on?8:7).addEventListener('click',()=>choose(leg,t.i));
     for(const[p,c,txt]of pins){
       KO(LL([p.y,p.x]),`<span style="display:block;width:18px;height:18px;border-radius:50%;background:${c};border:3px solid #fff;box-shadow:0 1px 4px rgb(0 0 0/.4)"></span>`,.5,6);
       KO(LL([p.y,p.x]),`<span style="display:inline-block;background:#fff;color:#13221a;border:1px solid #ccc;border-radius:6px;padding:2px 8px;white-space:nowrap;font:600 13px 'Gothic A1',sans-serif;box-shadow:0 1px 4px rgb(0 0 0/.2)">${esc(txt)}</span>`,1.9,6);
