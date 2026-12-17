@@ -259,16 +259,18 @@ $('favBtn').addEventListener('click',()=>{
 $('home').value=st.origin?(st.origin.q||st.origin.name):'';
 if(st.via)$('via').value=st.via.q||st.via.name;
 
+const seq={home:0,via:0,q:0};
 let homeFound=[];
 $('homeBtn').addEventListener('click',searchHome);
 $('home').addEventListener('keydown',e=>{if(e.key==='Enter')searchHome()});
-async function searchHome(){
+async function searchHome(lv){
+  lv=lv===true;const n=++seq.home;
   $('setupErr').textContent='';const q=$('home').value.trim();if(!q)return;
   try{
-    homeFound=await searchPlace(q);
-    if(homeFound.length===1)return setOrigin(homeFound[0]);
+    const f=await searchPlace(q);if(n!==seq.home)return;homeFound=f;
+    if(!lv&&homeFound.length===1)return setOrigin(homeFound[0]);
     $('homeResults').innerHTML=homeFound.map((h,i)=>`<li><button data-i="${i}">${esc(h.name)}</button></li>`).join('');
-  }catch(e){$('setupErr').textContent=e.message}
+  }catch(e){if(n!==seq.home)return;if(lv)$('homeResults').innerHTML='';else $('setupErr').textContent=e.message}
 }
 $('homeResults').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setOrigin(homeFound[+b.dataset.i])});
 
@@ -281,13 +283,14 @@ function setVia(v){
 let viaFound=[];
 $('viaBtn').addEventListener('click',searchVia);
 $('via').addEventListener('keydown',e=>{if(e.key==='Enter')searchVia()});
-async function searchVia(){
+async function searchVia(lv){
+  lv=lv===true;const n=++seq.via;
   $('setupErr').textContent='';const q=$('via').value.trim();if(!q)return;
   try{
-    viaFound=await searchPlace(q);
-    if(viaFound.length===1)return setVia(viaFound[0]);
+    const f=await searchPlace(q);if(n!==seq.via)return;viaFound=f;
+    if(!lv&&viaFound.length===1)return setVia(viaFound[0]);
     $('viaResults').innerHTML=viaFound.map((h,i)=>`<li><button data-i="${i}">${esc(h.name)}</button></li>`).join('');
-  }catch(e){$('setupErr').textContent=e.message}
+  }catch(e){if(n!==seq.via)return;if(lv)$('viaResults').innerHTML='';else $('setupErr').textContent=e.message}
 }
 $('viaResults').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setVia(viaFound[+b.dataset.i])});
 $('viaChips').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setVia({...viaPool[+b.dataset.v]})});
@@ -306,18 +309,29 @@ drawRecent();
 let found=[];
 $('qBtn').addEventListener('click',search);
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter')search()});
-async function search(){
+async function search(lv){
+  lv=lv===true;const n=++seq.q;
   $('err').textContent='';const q=$('q').value.trim();if(!q)return;
   try{
     let docs=(await local('keyword',q)).documents;
     const golf=docs.filter(d=>/골프/.test(d.category_name));
     if(!golf.length&&!/골프|cc|컨트리/i.test(q)){const j2=await local('keyword',q+' 골프장');if(j2.documents.length)docs=j2.documents}
     else if(golf.length)docs=golf.concat(docs.filter(d=>!golf.includes(d)));
+    if(n!==seq.q)return;
     found=docs.map(d=>({id:d.id,name:d.place_name,addr:d.road_address_name||d.address_name,x:+d.x,y:+d.y}));
-    if(!found.length){$('results').innerHTML='';$('err').textContent='검색 결과가 없습니다.';return}
+    if(!found.length){$('results').innerHTML='';if(!lv)$('err').textContent='검색 결과가 없습니다.';return}
     $('results').innerHTML=found.map(c=>`<li><button data-id="${esc(c.id)}" aria-pressed="false">${esc(c.name)}<small>${esc(c.addr)}</small></button></li>`).join('');
-    pick(found[0]);
-  }catch(e){$('err').textContent=e.message}
+    if(!lv)pick(found[0]);
+  }catch(e){if(n===seq.q&&!lv)$('err').textContent=e.message}
+}
+// 글자를 입력하는 동안 잠깐 멈추면 바로 비슷한 결과 목록을 보여줍니다
+for(const[id,list,fn]of[['q','results',search],['home','homeResults',searchHome],['via','viaResults',searchVia]]){
+  let tm;
+  $(id).addEventListener('input',()=>{
+    clearTimeout(tm);
+    if($(id).value.trim().length<2){seq[id==='q'?'q':id]++;$(list).innerHTML='';return}
+    tm=setTimeout(()=>fn(true),300);
+  });
 }
 $('results').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;pick(found.find(c=>c.id===b.dataset.id));$('results').innerHTML=''});
 
