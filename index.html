@@ -400,22 +400,22 @@ async function drawMap(){
   const all=lines.flatMap(l=>l.p);
   const choose=i=>{sel[leg]=i;render();drawMap()};
   if(!map&&!kmap&&await loadKakao()){
-    kmap=new kakao.maps.Map($('map'),{center:new kakao.maps.LatLng(from.y,from.x),level:8});
-    kmap.addControl(new kakao.maps.ZoomControl(),kakao.maps.ControlPosition.RIGHT);
+    kmap=new window.kakao.maps.Map($('map'),{center:new window.kakao.maps.LatLng(from.y,from.x),level:8});
+    kmap.addControl(new window.kakao.maps.ZoomControl(),window.kakao.maps.ControlPosition.RIGHT);
   }
   if(kmap){
     kmap.relayout();
     kobjs.forEach(o=>o.setMap(null));kobjs=[];
-    const LL=([la,lo])=>new kakao.maps.LatLng(la,lo);
+    const LL=([la,lo])=>new window.kakao.maps.LatLng(la,lo);
     for(const l of lines){
-      const pl=new kakao.maps.Polyline({map:kmap,path:l.p.map(LL),strokeWeight:l.w,strokeColor:l.color,strokeOpacity:l.o});
-      if(l.i!=null)kakao.maps.event.addListener(pl,'click',()=>choose(l.i));
+      const pl=new window.kakao.maps.Polyline({map:kmap,path:l.p.map(LL),strokeWeight:l.w,strokeColor:l.color,strokeOpacity:l.o});
+      if(l.i!=null)window.kakao.maps.event.addListener(pl,'click',()=>choose(l.i));
       kobjs.push(pl);
     }
     for(const[p,c,txt]of pins){
-      kobjs.push(new kakao.maps.CustomOverlay({map:kmap,position:LL([p.y,p.x]),yAnchor:1,content:`<div style="display:flex;flex-direction:column;align-items:center;font:600 13px 'Gothic A1',sans-serif"><span style="background:#fff;color:#13221a;border:1px solid #ccc;border-radius:6px;padding:2px 8px;white-space:nowrap;box-shadow:0 1px 4px rgb(0 0 0/.2)">${esc(txt)}</span><span style="width:18px;height:18px;border-radius:50%;background:${c};border:3px solid #fff;margin-top:4px;box-shadow:0 1px 4px rgb(0 0 0/.3)"></span></div>`}));
+      kobjs.push(new window.kakao.maps.CustomOverlay({map:kmap,position:LL([p.y,p.x]),yAnchor:1,content:`<div style="display:flex;flex-direction:column;align-items:center;font:600 13px 'Gothic A1',sans-serif"><span style="background:#fff;color:#13221a;border:1px solid #ccc;border-radius:6px;padding:2px 8px;white-space:nowrap;box-shadow:0 1px 4px rgb(0 0 0/.2)">${esc(txt)}</span><span style="width:18px;height:18px;border-radius:50%;background:${c};border:3px solid #fff;margin-top:4px;box-shadow:0 1px 4px rgb(0 0 0/.3)"></span></div>`}));
     }
-    if(all.length){const b=new kakao.maps.LatLngBounds();all.forEach(x=>b.extend(LL(x)));kmap.setBounds(b,40,40,40,40)}
+    if(all.length){const b=new window.kakao.maps.LatLngBounds();all.forEach(x=>b.extend(LL(x)));kmap.setBounds(b,40,40,40,40)}
     return;
   }
   if(!window.L){$('map').innerHTML='<p class="hint" style="padding:12px">지도를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.</p>';return}
