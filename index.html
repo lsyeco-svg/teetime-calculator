@@ -105,7 +105,7 @@ ol.guide{padding-left:20px;margin:8px 0}
       <label class="ck"><input type="checkbox" id="viaBack">오는 길에 들르기</label>
     </div>
     <label for="viaStop">경유지에서 머무는 시간(분)</label>
-    <input id="viaStop" type="number" min="0" step="5" value="10" style="max-width:160px">
+    <input id="viaStop" type="number" min="0" step="5" value="5" style="max-width:160px">
 
     <div class="err" id="setupErr"></div>
     <details style="margin-top:16px"><summary>API 키 설정</summary>
@@ -200,7 +200,8 @@ $('early').value=st.early??30;
 $('round').value=st.round??5;
 $('viaGo').checked=st.viaGo??true;
 $('viaBack').checked=!!st.viaBack;
-$('viaStop').value=st.viaStop??10;
+if(st.viaStop===10)delete st.viaStop;
+$('viaStop').value=st.viaStop??5;
 const t=new Date();t.setDate(t.getDate()+1);
 $('date').value=`${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}`;
 
