@@ -134,6 +134,7 @@ ol.guide{padding-left:20px;margin:8px 0}
   </section>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>if(/^http/.test(location.protocol))document.write('<script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=3a6b7e64b316ed8c71a2fb68a70e3b10&autoload=false"><\/script>')</script>
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -380,15 +381,10 @@ const JS_KEY='3a6b7e64b316ed8c71a2fb68a70e3b10';
 let kakaoP=null,kmap=null,kobjs=[];
 function loadKakao(){
   if(kakaoP)return kakaoP;
-  const k=st.jsKey||JS_KEY;
-  if(!k||!/^http/.test(location.protocol))return kakaoP=Promise.resolve(false);
   return kakaoP=new Promise(res=>{
-    const sc=document.createElement('script');
-    sc.src=`https://dapi.kakao.com/v2/maps/sdk.js?appkey=${encodeURIComponent(k)}&autoload=false`;
-    sc.onload=()=>{try{kakao.maps.load(()=>res(true))}catch(e){res(false)}};
-    sc.onerror=()=>res(false);
-    setTimeout(()=>res(false),8000);
-    document.head.appendChild(sc);
+    if(!/^http/.test(location.protocol)||!window.kakao?.maps)return res(false);
+    try{kakao.maps.load(()=>res(!!kakao.maps.Map))}catch(e){console.warn('kakao map load failed',e);res(false)}
+    setTimeout(()=>res(!!window.kakao?.maps?.Map),15000);
   });
 }
 async function drawMap(){
